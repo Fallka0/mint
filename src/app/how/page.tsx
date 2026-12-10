@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'How Mint works' }
 const steps: [string, string][] = [
   ['Screenshot your locker', 'Open each locker tab (outfits, back blings, pickaxes, gliders, kicks, emotes) and screenshot it. Scroll and take more until you have everything. Overlap is fine: duplicates are removed.'],
   ['We find every item', 'Your phone finds the item tiles in each screenshot and compares them with all 15,000 Fortnite cosmetics. This runs entirely on your device. Your screenshots are never uploaded.'],
-  ['We grade the collection', 'What counts is how hard items are to get today: Chapter 1 battle pass items, promos and event rewards can never be bought again. Shop items count more the fewer days they were sold and the longer they have been gone.'],
-  ['We price it', 'Spent in the shop adds up standard item shop prices plus one battle pass per season you own items from. The resale range comes from the same scarcity scores. It is an estimate for fun, not an offer, and there is no reliable public data on account sales.'],
+  ['We grade the collection', 'Accounts sell mainly on how many outfits they have, so that sets the base. On top come the items buyers pay extra for: Black Knight, IKONIK, Galaxy, Renegade Raider and other early battle pass, promo and rarely sold items. Pickaxes, gliders and the rest add a little each.'],
+  ['We price it', 'The likely sale price is fitted to what similar accounts sell for on resale marketplaces, before their fees (Eldorado keeps 20% of a Fortnite sale). Spent in the shop adds up standard item shop prices plus one battle pass per season you own items from; it barely affects the sale price. It is an estimate, not an offer, and Epic does not allow selling accounts.'],
 ]
 
 export default function How() {

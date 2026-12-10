@@ -1,10 +1,12 @@
 // Turns a list of owned items into the numbers Mint shows: what the locker cost at standard
 // shop prices, an estimated resale range, a 0–10 grade and its tier, and the standout items.
 //
-// There is no clean public data on account resale prices, so the € estimate is a transparent
-// formula over what makes items sought after: how exclusive they are (battle pass from early
-// seasons, promos, events), how rarely they were in the shop and how long ago. The constants
-// below are the model; the "How we estimate" page explains it in plain words.
+// The € range estimates what a similar account would realistically sell for. Market data
+// (checked 2026-12-10: PriceMyGame sale data, BuyAccount's price index, Eldorado listings) shows
+// accounts are priced the way buyers browse them: first by how many outfits they have, then by a
+// few named rare items that add a lot each. V-Bucks spent barely matter. So the model is:
+//   outfit-count curve  +  a little per other cosmetic  +  a premium per rare item.
+// The constants below are the model; the "How we estimate" page explains it in plain words.
 
 import { DAY, EPOCH, type Item, type ItemType } from './catalog.ts'
 
@@ -53,46 +55,70 @@ export function isOg(it: Item): boolean {
   return c === 1 && s >= 1 && s <= 2
 }
 
-/** Estimated resale contribution of one item, in euros. */
-export function itemValue(it: Item, now = Date.now()): number {
+/** Likely sale price (€) of an account by outfit count, with nothing rare in it. Fitted below
+ * the market's bracket averages (100–149 outfits ≈ $64, 150–199 ≈ $88, 200+ ≈ $305), which are
+ * pulled up by the few accounts holding rare skins; those come in through the premiums. */
+const OUTFIT_CURVE: [number, number][] = [[0, 0], [10, 2], [25, 6], [50, 13], [100, 30], [150, 48], [200, 72], [300, 120], [500, 210], [1000, 400]]
+
+export function outfitBase(n: number): number {
+  for (let i = 1; i < OUTFIT_CURVE.length; i++) {
+    const [n1, v1] = OUTFIT_CURVE[i], [n0, v0] = OUTFIT_CURVE[i - 1]
+    if (n <= n1) return v0 + ((n - n0) / (n1 - n0)) * (v1 - v0)
+  }
+  const [nl, vl] = OUTFIT_CURVE[OUTFIT_CURVE.length - 1]
+  return vl + (n - nl) * 0.3
+}
+
+/** What each non-outfit cosmetic adds on its own (€). Buyers look at outfits first. */
+const EXTRA: Record<ItemType, number> = { outfit: 0, pickaxe: 0.08, glider: 0.06, emote: 0.04, shoe: 0.1, backpack: 0.01, wrap: 0.02, contrail: 0.01, spray: 0, emoji: 0, toy: 0.02 }
+
+/** Items buyers pay extra for, by name (€ added to a likely sale). From asking-price and sale data
+ * for accounts holding them (e.g. IKONIK accounts ~$390 median ask, Black Knight ~$235, Renegade
+ * Raider $45–108 since its 2024/2025 returns), scaled down to sale prices. */
+const NAMED: Record<string, number> = {
+  'outfit:Black Knight': 120, 'outfit:Sparkle Specialist': 25, 'outfit:Blue Squire': 20, 'outfit:Royale Knight': 20,
+  'outfit:Renegade Raider': 25, 'outfit:Aerial Assault Trooper': 25, 'pickaxe:Raider\'s Revenge': 20, 'outfit:Ghoul Trooper': 15,
+  'outfit:Galaxy': 80, 'outfit:IKONIK': 80, 'outfit:Glow': 50, 'outfit:Honor Guard': 35, 'outfit:Eon': 35, 'outfit:Wonder': 30,
+  'outfit:Havoc': 30, 'outfit:Stealth Reflex': 15, 'outfit:Wildcat': 15, 'outfit:Sub Commander': 10, 'outfit:Trailblazer': 10,
+  'outfit:Double Helix': 5, 'outfit:Royale Bomber': 5,
+  'outfit:Travis Scott': 40, 'outfit:Astro Jack': 10, 'pickaxe:Leviathan Axe': 25,
+  'outfit:The Reaper': 15, 'outfit:Dark Voyager': 12, 'outfit:Omega': 12, 'outfit:Elite Agent': 10, 'outfit:Carbide': 10,
+}
+
+/** What one item adds on top of the outfit-count base, in euros: its premium if buyers seek it out. */
+export function itemPremium(it: Item, now = Date.now()): number {
+  const named = NAMED[`${it.t}:${it.n}`]
+  if (named !== undefined) return named
   const [c, s] = it.cs
-  let v: number
+  const outfit = it.t === 'outfit'
   switch (it.s) {
     case 'battlepass':
-      // early battle passes can never be bought again; the top tiers of Seasons 1–2 most of all
-      v = c === 1 && s <= 2 ? ({ legendary: 90, epic: 50 } as Record<string, number>)[it.r] ?? 30
-        : c === 1 && s <= 4 ? 10 : c === 1 ? 3 : c === 2 ? 0.6 : 0.25
-      break
+      // battle pass items never return; only the early seasons are scarce enough to matter
+      if (c === 1 && s <= 2) return outfit ? 20 : 5
+      if (c === 1 && s <= 4) return outfit ? (it.r === 'legendary' ? 10 : 3) : 1
+      if (c === 1) return outfit ? 0.5 : 0.1
+      return outfit ? 0.1 : 0
     case 'promo':
-      // promo outfits (console bundles, Galaxy, Ikonik) move account prices; the pickaxes and
-      // back blings handed out with drops and subscriptions much less
-      v = it.t === 'outfit' ? 35 : 8
-      break
+      return outfit ? 8 : 1.5
     case 'event':
-      // earned in a limited-time event or tournament
-      v = 8
-      break
-    case 'free':
-      v = 0.3
-      break
+      return outfit ? 4 : 1
+    case 'crew':
+      return outfit ? 0.5 : 0
     case 'shop': {
-      // no recorded shop days means unknown (bundles, pre-tracking), not rare
-      if (it.sd === 0) { v = 0.5; break }
+      if (it.sd === 0) return 0
       // fewer days in the shop and longer since the last one = harder to get
       const scarcity = Math.exp(-it.sd / 8)
       const gone = Math.min(1, yearsSince(it.sl, now) / 3)
-      v = 0.12 + 12 * scarcity * (0.2 + 0.8 * gone)
-      // early items only count as rare while they're out of the shop
-      if (c === 1 && s <= 2) v += 3 * gone
-      break
+      return 4 * scarcity * (0.2 + 0.8 * gone) * TYPE_WEIGHT[it.t] + (c === 1 && s <= 2 && outfit ? 1 : 0)
     }
-    case 'crew':
-      v = 1.2
-      break
     default:
-      v = 0.2
+      return 0
   }
-  return v * TYPE_WEIGHT[it.t]
+}
+
+/** One item's share of the estimate (premium plus what it adds by being there), for ranking. */
+export function itemValue(it: Item, now = Date.now()): number {
+  return itemPremium(it, now) + (it.t === 'outfit' ? 0.5 : EXTRA[it.t])
 }
 
 export const TIERS = [
@@ -144,7 +170,8 @@ export function appraise(owned: Item[], now = Date.now()): Appraisal {
     return { item, value: itemValue(item, now) }
   })
   vbucks += passes.size * BATTLE_PASS_VBUCKS
-  const total = valued.reduce((s, v) => s + v.value, 0)
+  const total = outfitBase(counts.outfit ?? 0)
+    + owned.reduce((s, it) => s + EXTRA[it.t] + itemPremium(it, now), 0)
   // 0–10 on a log scale: about €30 → 5, €100 → 6.7, €500 → 9, €1,000 → 10
   const grade = Math.min(10, Math.max(0, (10 * Math.log10(1 + total)) / Math.log10(1001)))
   const g = Math.round(grade * 10) / 10
@@ -160,6 +187,7 @@ export function appraise(owned: Item[], now = Date.now()): Appraisal {
     grade: g,
     tier: tierOf(g),
     label: gradeLabel(g),
-    top: valued.sort((a, b) => b.value - a.value).slice(0, 9),
+    // buyers look at outfits first, so the showcase does too
+    top: valued.sort((a, b) => b.value * (b.item.t === 'outfit' ? 2 : 1) - a.value * (a.item.t === 'outfit' ? 2 : 1)).slice(0, 9),
   }
 }

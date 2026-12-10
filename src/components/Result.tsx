@@ -82,7 +82,7 @@ export function Result({ a, unsure, demo, onRestart }: Props) {
       )}
 
       <div className="m-rise" style={{ padding: '0 24px', display: 'flex', flexDirection: 'column', animationDelay: '500ms' }}>
-        <span style={{ fontSize: 13, color: 'var(--t2)' }}>Estimated resale value</span>
+        <span style={{ fontSize: 13, color: 'var(--t2)' }}>Likely sale price</span>
         <span style={{ marginTop: 4, fontSize: 46, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.035em', fontVariantNumeric: 'tabular-nums' }}>
           €{fmt(a.eurLow)} – {fmt(a.eurHigh)}
         </span>
