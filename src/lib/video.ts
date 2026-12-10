@@ -73,16 +73,19 @@ export async function* videoFrames(file: File, onProgress: (p: number) => void):
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    let prev: Float32Array | null = null, kept: Float32Array | null = null, keptAt = -Infinity, count = 0
+    let prev: Float32Array | null = null, kept: Float32Array | null = null, keptAt = -Infinity, count = 0, wasMoving = true
     for (let t = 0; t < duration && count < MAX_FRAMES; t += STEP) {
       v.currentTime = t
       await once(v, 'seeked')
       const now = blocks(ctx, v, w, h)
       const moving = prev !== null && changed(now, prev) > MOVING
+      // still for two samples in a row: the scroll has settled and tiles have finished loading in
+      const settled = !moving && !wasMoving
+      wasMoving = moving
       const fresh = kept === null || changed(now, kept) > NEW
       prev = now
       onProgress(Math.min(1, t / duration))
-      if (!fresh || (moving && t - keptAt < MAX_GAP)) continue
+      if (!fresh || (!settled && t - keptAt < MAX_GAP)) continue
       kept = now
       keptAt = t
       count++
