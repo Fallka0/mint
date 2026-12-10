@@ -14,14 +14,16 @@ export const BATTLE_PASS_VBUCKS = 950
 
 const SERIES = new Set(['icon', 'marvel', 'dc', 'starwars', 'gaminglegends', 'dark', 'frozen', 'lava', 'shadow', 'slurp'])
 
-/** Standard item shop prices in V-Bucks, by type and rarity. */
-const SHOP_PRICE: Record<ItemType, Record<string, number>> = {
+/** Standard item shop prices in V-Bucks, by type and rarity. Checked against the official item
+ * shop on 2026-12-10 (about 170 items). Re-released older epic outfits now often cost 800; we keep
+ * 1500 since this estimates what was paid at the time. */
+export const SHOP_PRICE_TABLE: Record<ItemType, Record<string, number>> = {
   outfit: { common: 800, uncommon: 800, rare: 1200, epic: 1500, legendary: 2000, mythic: 2000, series: 1500 },
   // back blings almost always come bundled with an outfit, so they add nothing on their own
   backpack: {},
   pickaxe: { common: 500, uncommon: 500, rare: 800, epic: 1200, legendary: 1500, series: 1200 },
   glider: { common: 500, uncommon: 500, rare: 800, epic: 1200, legendary: 1500, series: 1200 },
-  emote: { common: 200, uncommon: 200, rare: 500, epic: 800, legendary: 800, series: 500 },
+  emote: { common: 200, uncommon: 400, rare: 500, epic: 800, legendary: 800, series: 500 },
   wrap: { common: 300, uncommon: 300, rare: 500, epic: 500, legendary: 500, series: 500 },
   contrail: { common: 200, uncommon: 200, rare: 300, epic: 300, legendary: 300, series: 300 },
 }
@@ -31,7 +33,7 @@ const TYPE_WEIGHT: Record<ItemType, number> = { outfit: 1, pickaxe: 0.35, glider
 
 export function shopPrice(it: Item): number {
   if (it.s !== 'shop' || it.sd === 0) return 0
-  const table = SHOP_PRICE[it.t]
+  const table = SHOP_PRICE_TABLE[it.t]
   return table[SERIES.has(it.r) ? 'series' : it.r] ?? 0
 }
 
@@ -72,7 +74,8 @@ export function itemValue(it: Item, now = Date.now()): number {
       const scarcity = Math.exp(-it.sd / 8)
       const gone = Math.min(1, yearsSince(it.sl, now) / 3)
       v = 0.12 + 12 * scarcity * (0.2 + 0.8 * gone)
-      if (c === 1 && s <= 2) v += 3
+      // early items only count as rare while they're out of the shop
+      if (c === 1 && s <= 2) v += 3 * gone
       break
     }
     case 'crew':
