@@ -40,7 +40,9 @@ export function Result({ a, unsure, demo, onRestart }: Props) {
     ['Pickaxes', c.pickaxe],
     ['Gliders', c.glider],
     ['Emotes', c.emote],
-    ['Wraps & other', (c.wrap ?? 0) + (c.contrail ?? 0) || undefined],
+    ['Kicks', c.shoe],
+    ['Wraps & contrails', (c.wrap ?? 0) + (c.contrail ?? 0) || undefined],
+    ['Sprays, emoticons & toys', (c.spray ?? 0) + (c.emoji ?? 0) + (c.toy ?? 0) || undefined],
   ].filter((r): r is [string, number] => !!r[1])
 
   return (

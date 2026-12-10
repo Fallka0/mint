@@ -1,7 +1,7 @@
 // Shared catalog types. Used by the build scripts (Node, type stripping) and the app,
 // so this file sticks to erasable TypeScript: no enums, no namespaces.
 
-export const INDEXED_TYPES = ['outfit', 'backpack', 'pickaxe', 'glider', 'emote', 'wrap', 'contrail'] as const
+export const INDEXED_TYPES = ['outfit', 'backpack', 'pickaxe', 'glider', 'emote', 'wrap', 'contrail', 'shoe', 'spray', 'emoji', 'toy'] as const
 export type ItemType = (typeof INDEXED_TYPES)[number]
 
 export const TYPE_LABEL: Record<ItemType, { one: string; many: string }> = {
@@ -12,6 +12,19 @@ export const TYPE_LABEL: Record<ItemType, { one: string; many: string }> = {
   emote: { one: 'Emote', many: 'Emotes' },
   wrap: { one: 'Wrap', many: 'Wraps' },
   contrail: { one: 'Contrail', many: 'Contrails' },
+  shoe: { one: 'Kicks', many: 'Kicks' },
+  spray: { one: 'Spray', many: 'Sprays' },
+  emoji: { one: 'Emoticon', many: 'Emoticons' },
+  toy: { one: 'Toy', many: 'Toys' },
+}
+
+/** Item types the locker shows together in one tab (the Emotes tab also holds sprays,
+ * emoticons and toys). Matching searches a tab's whole group. */
+export const TAB_GROUP: Partial<Record<ItemType, ItemType[]>> = {
+  emote: ['emote', 'spray', 'emoji', 'toy'],
+  spray: ['emote', 'spray', 'emoji', 'toy'],
+  emoji: ['emote', 'spray', 'emoji', 'toy'],
+  toy: ['emote', 'spray', 'emoji', 'toy'],
 }
 
 /** Where an item came from, reduced from the API's Cosmetics.Source.* gameplay tags. */

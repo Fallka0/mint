@@ -10,7 +10,8 @@
 
 import type { Rect, Rgba } from './fingerprint.ts'
 
-const W = 1280 // analysis width
+/** Width tile detection works at. Callers can pass an image already scaled to it. */
+export const W = 1280
 const EDGE = 0.045 // colour change between neighbouring pixels that counts as an edge
 
 /** Per pixel: 1 where the colour changes sharply. The image is area-averaged down to the analysis
@@ -91,7 +92,7 @@ function comb(runs: Float32Array, limit: number): Span[] {
       if (group.length >= 2) {
         const sizes = group.map(([a, b]) => b - a).sort((a, b) => a - b)
         const med = sizes[sizes.length >> 1]
-        const even = group.filter(([a, b]) => Math.abs(b - a - med) <= med * 0.1 && med >= W / 40)
+        const even = group.filter(([a, b]) => Math.abs(b - a - med) <= med * 0.05 && med >= W / 40)
         if (even.length > best.length) best = even
       }
       group = []

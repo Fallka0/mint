@@ -26,10 +26,16 @@ export const SHOP_PRICE_TABLE: Record<ItemType, Record<string, number>> = {
   emote: { common: 200, uncommon: 400, rare: 500, epic: 800, legendary: 800, series: 500 },
   wrap: { common: 300, uncommon: 300, rare: 500, epic: 500, legendary: 500, series: 500 },
   contrail: { common: 200, uncommon: 200, rare: 300, epic: 300, legendary: 300, series: 300 },
+  // kicks: all uncommon in the shop, 600–1200 (median 900) on 2026-12-10
+  shoe: { common: 900, uncommon: 900, rare: 900, epic: 900, legendary: 900, series: 900 },
+  // sprays, emoticons and toys come with passes and bundles; rarely sold alone
+  spray: {},
+  emoji: {},
+  toy: {},
 }
 
 /** How much a type counts towards resale value, relative to outfits. */
-const TYPE_WEIGHT: Record<ItemType, number> = { outfit: 1, pickaxe: 0.35, glider: 0.3, emote: 0.3, backpack: 0.1, wrap: 0.12, contrail: 0.08 }
+const TYPE_WEIGHT: Record<ItemType, number> = { outfit: 1, pickaxe: 0.35, glider: 0.3, emote: 0.3, backpack: 0.1, wrap: 0.12, contrail: 0.08, shoe: 0.15, spray: 0.02, emoji: 0.02, toy: 0.05 }
 
 export function shopPrice(it: Item): number {
   if (it.s !== 'shop' || it.sd === 0) return 0
@@ -58,7 +64,9 @@ export function itemValue(it: Item, now = Date.now()): number {
         : c === 1 && s <= 4 ? 10 : c === 1 ? 3 : c === 2 ? 0.6 : 0.25
       break
     case 'promo':
-      v = 35
+      // promo outfits (console bundles, Galaxy, Ikonik) move account prices; the pickaxes and
+      // back blings handed out with drops and subscriptions much less
+      v = it.t === 'outfit' ? 35 : 8
       break
     case 'event':
       // earned in a limited-time event or tournament
