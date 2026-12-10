@@ -24,7 +24,7 @@ export function Scanning({ progress }: { progress: ScanProgress | null }) {
           {p?.found ?? 0}
         </span>
         <div style={{ marginTop: 28, width: 220, height: 2, borderRadius: 1, background: 'var(--track)', overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${Math.max(4, pct * 100)}%`, background: 'var(--ink)', transition: 'width .8s var(--ease)' }} />
+          <div style={{ height: '100%', width: '100%', transformOrigin: 'left center', transform: `scaleX(${Math.max(0.04, pct)})`, background: 'var(--ink)', transition: 'transform .8s var(--ease)' }} />
         </div>
         <p style={{ marginTop: 16, fontSize: 14, color: 'var(--t2)', animation: 'm-pulse 2.4s ease-in-out infinite' }}>{status}</p>
       </div>
