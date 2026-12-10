@@ -15,7 +15,7 @@ export const TYPE_LABEL: Record<ItemType, { one: string; many: string }> = {
 }
 
 /** Where an item came from, reduced from the API's Cosmetics.Source.* gameplay tags. */
-export type Source = 'shop' | 'battlepass' | 'promo' | 'event' | 'crew' | 'pack' | 'default' | 'other'
+export type Source = 'shop' | 'battlepass' | 'promo' | 'event' | 'free' | 'crew' | 'pack' | 'default' | 'other'
 
 /** One catalog entry as shipped to the browser (meta.json). Short keys keep the file small. */
 export type Item = {

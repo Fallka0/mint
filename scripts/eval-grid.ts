@@ -24,7 +24,7 @@ const LAYOUTS: Layout[] = [
 async function main() {
   const N = Number(process.argv[2] ?? 12)
   const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-  const ix = makeIndex(new Int8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0)))
+  const ix = makeIndex(new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0)))
   const outfits = items.map((it, i) => [it, i] as const).filter(([it]) => it.t === 'outfit')
   await mkdir(join(ROOT, '.cache/synth'), { recursive: true })
 
@@ -32,10 +32,10 @@ async function main() {
   for (let n = 0; n < N; n++) {
     const L = LAYOUTS[n % LAYOUTS.length]
     const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${L.W}" height="${L.H}">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0e24"/><stop offset="1" stop-color="#22144a"/></linearGradient></defs>
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3f9e"/><stop offset="1" stop-color="#1d6ad6"/></linearGradient></defs>
       <rect width="${L.W}" height="${L.H}" fill="url(#g)"/>
       <rect x="40" y="40" width="${L.W - 80}" height="56" rx="8" fill="#ffffff" fill-opacity=".07"/>
-      <rect x="${L.x}" y="${L.y - 60}" width="${L.cols * (L.tile + L.gap)}" height="36" rx="6" fill="#ffffff" fill-opacity=".1"/>
+      <rect x="${L.x}" y="${L.y - 60}" width="${L.cols * (Math.round(L.tile * 0.815) + L.gap)}" height="36" rx="6" fill="#ffffff" fill-opacity=".1"/>
       </svg>`)
     const layers: OverlayOptions[] = []
     // character preview on the left
@@ -46,9 +46,10 @@ async function main() {
     for (let t = 0; t < filled; t++) {
       const [it, k] = outfits[Math.floor(rand() * outfits.length)]
       const { jpeg } = await renderTile(join(ROOT, '.cache/icons', `${it.i}.png`), it.r, L.tile)
-      const left = L.x + (t % L.cols) * (L.tile + L.gap), top = L.y + Math.floor(t / L.cols) * (L.tile + L.gap)
+      const tw = Math.round(L.tile * 0.815)
+      const left = L.x + (t % L.cols) * (tw + L.gap), top = L.y + Math.floor(t / L.cols) * (L.tile + L.gap)
       layers.push({ input: jpeg, left, top })
-      truth.push({ rect: { x: left, y: top, w: L.tile, h: L.tile }, k })
+      truth.push({ rect: { x: left, y: top, w: tw, h: L.tile }, k })
     }
     const screen = await sharp(await sharp(bg).png().toBuffer()).composite(layers).jpeg({ quality: 80 }).toBuffer()
     await writeFile(join(ROOT, `.cache/synth/screen-${n}.jpg`), screen)

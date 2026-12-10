@@ -1,5 +1,5 @@
 // Synthetic locker tiles for offline accuracy checks.
-import sharp, { type OverlayOptions } from 'sharp'
+import sharp from 'sharp'
 
 // Approximate in-game tile backgrounds: [edge, centre]
 export const RARITY_BG: Record<string, [string, string]> = {
@@ -15,29 +15,34 @@ export function reseed(s: number) { seed = s }
 export const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
 export const between = (a: number, b: number) => a + (b - a) * rand()
 
-export async function renderTile(file: string, rarity: string, size?: number) {
-  const T = size ?? Math.round(between(80, 160))
-  const [edge, centre] = RARITY_BG[rarity] ?? RARITY_BG.common
-  const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${T}" height="${T}">
-    <defs><radialGradient id="g" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="${centre}"/><stop offset="1" stop-color="${edge}"/></radialGradient></defs>
-    <rect width="${T}" height="${T}" fill="url(#g)"/></svg>`)
-  const s = between(0.92, 1.08)
-  const iconSize = Math.round(T * s)
-  const icon = await sharp(file).resize(iconSize, iconSize).png().toBuffer()
-  const left = Math.round((T - iconSize) / 2 + between(-0.04, 0.04) * T)
-  const top = Math.round((T - iconSize) / 2 + between(-0.04, 0.04) * T)
-  const layers: OverlayOptions[] = [{ input: icon, left, top }]
-  if (rand() < 0.25) {
-    const r = Math.round(T * 0.08)
-    layers.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${T}" height="${T}"><circle cx="${T - r * 1.6}" cy="${r * 1.6}" r="${r}" fill="#fff"/></svg>`), left: 0, top: 0 })
-  }
-  // Composite at a larger canvas so offsets can go negative, then crop to the tile.
-  const pad = T
-  const canvas = sharp({ create: { width: T + 2 * pad, height: T + 2 * pad, channels: 4, background: '#000' } })
-    .composite([{ input: await sharp(bg).png().toBuffer(), left: pad, top: pad }, ...layers.map((l) => ({ ...l, left: (l.left ?? 0) + pad, top: (l.top ?? 0) + pad }))])
-  const tile = await sharp(await canvas.png().toBuffer()).extract({ left: pad, top: pad, width: T, height: T })
-    .flatten({ background: edge }).jpeg({ quality: Math.round(between(55, 85)) }).toBuffer()
+/**
+ * A tile as the Chapter 7 locker draws it: portrait, blue gradient background with a lighter rim,
+ * the icon scaled to the tile's height and centred, sometimes a new-item dot and a styles "+".
+ * Size, placement and JPEG quality are jittered.
+ */
+export async function renderTile(file: string, _rarity: string, size?: number) {
+  const H = size ?? Math.round(between(110, 190))
+  const Wt = Math.round(H * 0.815)
+  const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${Wt}" height="${H}">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b9df0"/><stop offset="1" stop-color="#2d73d8"/></linearGradient></defs>
+    <rect width="${Wt}" height="${H}" rx="${H * 0.06}" fill="url(#g)" stroke="#7cc0ff" stroke-width="${Math.max(2, H * 0.02)}"/></svg>`)
+  const side = Math.round(H * between(0.96, 1.04))
+  const icon = await sharp(file).resize(side, side).png().toBuffer()
+  const left = Math.round((Wt - side) / 2 + between(-0.02, 0.02) * H)
+  const top = Math.round(H * 0.01 + between(-0.02, 0.02) * H)
+  const over: string[] = []
+  if (rand() < 0.4) over.push(`<circle cx="${Wt * 0.88}" cy="${H * 0.08}" r="${H * 0.045}" fill="#f5e322"/>`)
+  if (rand() < 0.5) over.push(`<path d="M${Wt * 0.88} ${H * 0.84}v${H * 0.08}M${Wt * 0.84} ${H * 0.88}h${H * 0.08}" stroke="#fff" stroke-width="${H * 0.025}"/>`)
+  const pad = H
+  const canvas = sharp({ create: { width: Wt + 2 * pad, height: H + 2 * pad, channels: 4, background: '#1a5fc0' } }).composite([
+    { input: await sharp(bg).png().toBuffer(), left: pad, top: pad },
+    { input: icon, left: left + pad, top: top + pad },
+    { input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${Wt}" height="${H}">${over.join('')}</svg>`), left: pad, top: pad },
+  ])
+  // the icon is clipped to the tile
+  const tile = await sharp(await canvas.png().toBuffer()).extract({ left: pad, top: pad, width: Wt, height: H })
+    .flatten({ background: '#1a5fc0' }).jpeg({ quality: Math.round(between(55, 85)) }).toBuffer()
   const { data, info } = await sharp(tile).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  return { img: { data, width: info.width, height: info.height }, T, jpeg: tile }
+  return { img: { data, width: info.width, height: info.height }, T: H, W: Wt, jpeg: tile }
 }
 

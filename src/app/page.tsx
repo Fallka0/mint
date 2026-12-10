@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { Item } from '@/lib/catalog'
+import { INDEX_VERSION } from '@/lib/match/index-version'
 import { appraise, type Appraisal } from '@/lib/value'
 import { scanScreenshots, warmUp, type ScanProgress } from '@/lib/scan'
 import { Home } from '@/components/Home'
@@ -18,7 +19,7 @@ const DEMO_OG = ['Renegade Raider', 'Black Knight', 'Aerial Assault Trooper', 'S
 
 /** An example locker: some well-known OG outfits plus a few hundred ordinary items. */
 async function demoLocker(): Promise<Item[]> {
-  const { items }: { items: Item[] } = await fetch('/index/meta.json').then((r) => r.json())
+  const { items }: { items: Item[] } = await fetch(`/index/meta.json?v=${INDEX_VERSION}`).then((r) => r.json())
   const picked = DEMO_OG.map((n) => items.find((x) => x.n === n && x.t === 'outfit')).filter((x): x is Item => !!x)
   let seed = 11
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)

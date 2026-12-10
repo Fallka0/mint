@@ -35,6 +35,7 @@ export async function scanScreenshots(files: File[], onProgress: (p: ScanProgres
       w.addEventListener('message', onMsg)
       w.postMessage({ type: 'scan', id: n, bitmap }, [bitmap])
     })
+    if (location.hostname === '127.0.0.1') console.debug('[mint] scan', n, res.tiles, 'tiles', res.itemType, res.ms)
     tiles += res.tiles
     if (res.tiles === 0) empty++
     unsure += res.matches.filter((m) => !m.sure).length

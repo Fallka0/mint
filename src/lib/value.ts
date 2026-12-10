@@ -59,7 +59,11 @@ export function itemValue(it: Item, now = Date.now()): number {
       v = 35
       break
     case 'event':
-      v = 14
+      // earned in a limited-time event or tournament
+      v = 8
+      break
+    case 'free':
+      v = 0.3
       break
     case 'shop': {
       // no recorded shop days means unknown (bundles, pre-tracking), not rare

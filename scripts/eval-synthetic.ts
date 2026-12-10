@@ -16,7 +16,7 @@ const ROOT = join(import.meta.dirname, '..')
 async function main() {
   const N = Number(process.argv[2] ?? 600)
   const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-  const fp = new Int8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0))
+  const fp = new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0))
   const ix = makeIndex(fp)
   if (ix.count !== items.length || fp.length !== items.length * DIM) throw new Error('index mismatch')
 
@@ -27,13 +27,13 @@ async function main() {
   for (let n = 0; n < N; n++) {
     const k = Math.floor(rand() * items.length)
     const it = items[k]
-    const { img, T } = await renderTile(join(ROOT, '.cache/icons', `${it.i}.png`), it.r)
+    const { img, T, W } = await renderTile(join(ROOT, '.cache/icons', `${it.i}.png`), it.r)
     const j = Math.round(between(-2, 2))
     const mode = process.argv[3] ?? 'all'
     const allow = mode === 'type' ? (i: number) => items[i].t === it.t
       : mode === 'type+rarity' ? (i: number) => items[i].t === it.t && items[i].r === it.r
       : undefined
-    const hits = topK(ix, fingerprintTile(img, { x: j, y: -j, w: T, h: T }), 5, allow)
+    const hits = topK(ix, fingerprintTile(img, { x: j, y: -j, w: W, h: T }), 5, allow)
     const ok1 = hits[0].index === k
     const okName = items[hits[0].index].n === it.n && items[hits[0].index].t === it.t
     if (ok1) top1++
@@ -42,7 +42,7 @@ async function main() {
     byType[it.t] ??= [0, 0]
     byType[it.t][0]++
     if (ok1 || okName) byType[it.t][1]++
-    else if (misses.length < 12) misses.push(`${it.n} (${it.t}) -> ${items[hits[0].index].n} ${hits[0].score.toFixed(3)}`)
+    else if (misses.length < 12) misses.push(`${it.n} (${it.t}) -> ${items[hits[0].index].n} ${hits[0].err.toFixed(1)}`)
   }
   const pct = (x: number) => `${((100 * x) / N).toFixed(1)}%`
   console.log(`samples ${N}  top1 ${pct(top1)}  top1(same name) ${pct(top1name)}  top5 ${pct(top5)}  ${((Date.now() - t0) / N).toFixed(0)} ms/tile`)

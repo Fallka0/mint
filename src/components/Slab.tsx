@@ -15,8 +15,8 @@ type Props = {
 /** A graded slab: the label (with a rarity-coloured rule) over the item in a studio window. */
 export function Slab({ item, height, large, sheen, className = '', style }: Props) {
   const [c, s] = item.cs
-  const intro = c ? `Ch${c} S${s}` : 'Fortnite'
-  const tag = isOg(item) ? 'OG' : c === 1 ? `S${s}` : c ? `C${c}` : ''
+  const intro = c ? (s ? `Ch${c} S${s}` : `Ch${c}`) : 'Fortnite'
+  const tag = isOg(item) ? 'OG' : c === 1 && s ? `S${s}` : c ? `C${c}` : ''
   return (
     <div className={`slab ${large ? 'slab--lg' : ''} ${className}`} style={{ ...style, ['--rarity' as string]: RARITY_COLOR[item.r] ?? '#8a8a90' }}>
       <div className="slab-label">
