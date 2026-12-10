@@ -5,15 +5,17 @@ import type { Item } from '@/lib/catalog'
 import { INDEX_VERSION } from '@/lib/match/index-version'
 import { STALE } from '@/lib/match/errors'
 import { appraise, type Appraisal } from '@/lib/value'
-import { scanScreenshots, warmUp, type ScanProgress } from '@/lib/scan'
+import { scanScreenshots, warmUp, type ScanOutcome, type ScanProgress } from '@/lib/scan'
 import { Home } from '@/components/Home'
 import { Scanning } from '@/components/Scanning'
 import { Reveal } from '@/components/Reveal'
 import { Result } from '@/components/Result'
+import { Review } from '@/components/Review'
 
 type View =
   | { k: 'home'; error?: string }
   | { k: 'scanning'; progress: ScanProgress | null }
+  | { k: 'review'; out: ScanOutcome }
   | { k: 'reveal' | 'result'; a: Appraisal; unsure: number; demo: boolean }
 
 const DEMO_OG = ['Renegade Raider', 'Black Knight', 'Aerial Assault Trooper', 'Sparkle Specialist', 'Galaxy', 'IKONIK', 'Raven', 'Skull Trooper', 'Ghoul Trooper', 'Blue Squire']
@@ -33,10 +35,10 @@ async function demoLocker(): Promise<Item[]> {
 export default function Page() {
   const [view, setView] = useState<View>({ k: 'home' })
 
-  const run = async (files: File[]) => {
+  const run = async (files: File[], prior?: ScanOutcome) => {
     setView({ k: 'scanning', progress: null })
     try {
-      const out = await scanScreenshots(files, (progress) => setView({ k: 'scanning', progress }))
+      const out = await scanScreenshots(files, (progress) => setView({ k: 'scanning', progress }), prior)
       if (out.items.length === 0) {
         setView({
           k: 'home',
@@ -46,8 +48,11 @@ export default function Page() {
         })
         return
       }
-      setView({ k: 'reveal', a: appraise(out.items), unsure: out.unsure, demo: false })
+      setView({ k: 'review', out })
+      window.scrollTo(0, 0)
     } catch (e) {
+      // adding to an earlier scan: keep what we had
+      if (prior) { setView({ k: 'review', out: prior }); return }
       setView({
         k: 'home',
         error: e instanceof Error && e.message === STALE
@@ -67,6 +72,15 @@ export default function Page() {
       return <Home onFiles={run} onDemo={demo} onPick={warmUp} error={view.error} />
     case 'scanning':
       return <Scanning progress={view.progress} />
+    case 'review':
+      return (
+        <Review
+          out={view.out}
+          onMore={(files) => run(files, view.out)}
+          onReveal={() => setView({ k: 'reveal', a: appraise(view.out.items), unsure: view.out.unsure, demo: false })}
+          onRestart={() => setView({ k: 'home' })}
+        />
+      )
     case 'reveal':
       return <Reveal a={view.a} onDone={() => { setView({ ...view, k: 'result' }); window.scrollTo(0, 0) }} />
     case 'result':

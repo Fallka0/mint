@@ -5,7 +5,13 @@ import type { Item } from './catalog.ts'
 import type { ScanResult, ScanError } from './match/scan.worker.ts'
 
 export type ScanProgress = { done: number; total: number; tiles: number; found: number; unsure: number }
-export type ScanOutcome = { items: Item[]; tiles: number; unsure: number; screenshots: number; empty: number }
+export type ScanOutcome = {
+  items: Item[]; tiles: number; unsure: number; screenshots: number; empty: number
+  /** the files already read, so adding the same screenshot again is skipped */
+  seen?: string[]
+}
+
+const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`
 
 /** Each worker holds its own copy of the index (~13 MB) and one decoded screenshot (~15 MB),
  * so phones with little memory get fewer. */
@@ -40,9 +46,13 @@ function scanOn(w: Worker, id: number, bitmap: ImageBitmap): Promise<ScanResult>
   })
 }
 
-export async function scanScreenshots(files: File[], onProgress: (p: ScanProgress) => void): Promise<ScanOutcome> {
-  const owned = new Map<string, Item>()
-  let tiles = 0, unsure = 0, empty = 0, done = 0, next = 0
+/** Scans `files`. With `prior`, adds to an earlier outcome (more screenshots of the same locker). */
+export async function scanScreenshots(all: File[], onProgress: (p: ScanProgress) => void, prior?: ScanOutcome): Promise<ScanOutcome> {
+  const seen = new Set(prior?.seen)
+  const files = all.filter((f) => !seen.has(fileKey(f)))
+  for (const f of files) seen.add(fileKey(f))
+  const owned = new Map<string, Item>(prior?.items.map((it) => [it.i, it]))
+  let tiles = prior?.tiles ?? 0, unsure = prior?.unsure ?? 0, empty = prior?.empty ?? 0, done = 0, next = 0
   const run = async (w: Worker) => {
     while (next < files.length) {
       const n = next++
@@ -56,7 +66,7 @@ export async function scanScreenshots(files: File[], onProgress: (p: ScanProgres
     }
   }
   await Promise.all(getPool().map(run))
-  return { items: [...owned.values()], tiles, unsure, screenshots: files.length, empty }
+  return { items: [...owned.values()], tiles, unsure, screenshots: (prior?.screenshots ?? 0) + files.length, empty, seen: [...seen] }
 }
 
 const KEY = 'mint-result'

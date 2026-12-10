@@ -144,3 +144,14 @@ img { display: block; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rail { scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
+
+/* review */
+.review-strip { display: flex; gap: 6px; margin: 22px -24px 0; padding: 0 24px; overflow-x: auto; scrollbar-width: none; }
+.review-strip::-webkit-scrollbar { display: none; }
+.review-thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--studio); }
+.review-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.review-more { flex: none; display: inline-flex; align-items: center; padding: 0 10px; font-size: 13px; color: var(--t2); font-variant-numeric: tabular-nums; }
+.review-list { list-style: none; margin: 22px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.review-list li { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.review-list li span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+.review-list li[data-missing] span { color: var(--t3); font-weight: 400; }
