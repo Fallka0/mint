@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Item } from '@/lib/catalog'
 import { INDEX_VERSION } from '@/lib/match/index-version'
+import { STALE } from '@/lib/match/errors'
 import { appraise, type Appraisal } from '@/lib/value'
 import { scanScreenshots, warmUp, type ScanProgress } from '@/lib/scan'
 import { Home } from '@/components/Home'
@@ -19,7 +20,7 @@ const DEMO_OG = ['Renegade Raider', 'Black Knight', 'Aerial Assault Trooper', 'S
 
 /** An example locker: some well-known OG outfits plus a few hundred ordinary items. */
 async function demoLocker(): Promise<Item[]> {
-  const { items }: { items: Item[] } = await fetch(`/index/meta.json?v=${INDEX_VERSION}`).then((r) => r.json())
+  const { items }: { items: Item[] } = await fetch(`/index/${INDEX_VERSION}/meta.json`).then((r) => r.json())
   const picked = DEMO_OG.map((n) => items.find((x) => x.n === n && x.t === 'outfit')).filter((x): x is Item => !!x)
   let seed = 11
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
@@ -46,8 +47,13 @@ export default function Page() {
         return
       }
       setView({ k: 'reveal', a: appraise(out.items), unsure: out.unsure, demo: false })
-    } catch {
-      setView({ k: 'home', error: 'Something went wrong reading those screenshots. Please try again.' })
+    } catch (e) {
+      setView({
+        k: 'home',
+        error: e instanceof Error && e.message === STALE
+          ? 'Mint was just updated. Reload this page, then pick your screenshots again.'
+          : 'Something went wrong reading those screenshots. Please try again.',
+      })
     }
   }
 

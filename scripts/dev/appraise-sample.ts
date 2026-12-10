@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { appraise, itemValue } from '../../src/lib/value.ts'
 import type { Item } from '../../src/lib/catalog.ts'
-const { items }: { items: Item[] } = JSON.parse(await readFile(new URL('../../public/index/meta.json', import.meta.url), 'utf8'))
+import { INDEX_VERSION } from '../../src/lib/match/index-version.ts'
+const { items }: { items: Item[] } = JSON.parse(await readFile(new URL(`../../public/index/${INDEX_VERSION}/meta.json`, import.meta.url), 'utf8'))
 const by = (n: string, t = 'outfit') => items.find((x) => x.n === n && x.t === t)!
 const og = ['Renegade Raider', 'Black Knight', 'Galaxy', 'IKONIK', 'Raven', 'Sparkle Specialist', 'Aerial Assault Trooper'].map((n) => by(n))
 for (const it of og) console.log(it.n, it.s, it.cs, 'shopDays', it.sd, '€', itemValue(it).toFixed(1))

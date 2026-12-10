@@ -10,13 +10,14 @@ import { renderTile, rand, between } from './lib/synth.ts'
 import type { Item } from '../src/lib/catalog.ts'
 import { fingerprintTile, DIM } from '../src/lib/match/fingerprint.ts'
 import { makeIndex, topK } from '../src/lib/match/matcher.ts'
+import { INDEX_VERSION } from '../src/lib/match/index-version.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
 async function main() {
   const N = Number(process.argv[2] ?? 600)
-  const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-  const fp = new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0))
+  const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, `public/index/${INDEX_VERSION}/meta.json`), 'utf8'))
+  const fp = new Uint8Array((await readFile(join(ROOT, `public/index/${INDEX_VERSION}/fp.bin`))).buffer.slice(0))
   const ix = makeIndex(fp)
   if (ix.count !== items.length || fp.length !== items.length * DIM) throw new Error('index mismatch')
 

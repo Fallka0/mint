@@ -12,13 +12,14 @@ import type { Item } from '../src/lib/catalog.ts'
 import { CELLS, DIM, G, fingerprintTile } from '../src/lib/match/fingerprint.ts'
 import { makeIndex } from '../src/lib/match/matcher.ts'
 import { scanImage } from '../src/lib/match/scan-image.ts'
+import { INDEX_VERSION } from '../src/lib/match/index-version.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const SERIES = new Set(['icon', 'marvel', 'dc', 'starwars', 'gaminglegends', 'dark', 'frozen', 'lava', 'shadow', 'slurp', 'cube'])
 const MIN_TILES = 4
 
-const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-const fp = new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0))
+const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, `public/index/${INDEX_VERSION}/meta.json`), 'utf8'))
+const fp = new Uint8Array((await readFile(join(ROOT, `public/index/${INDEX_VERSION}/fp.bin`))).buffer.slice(0))
 const ix = makeIndex(fp, (i) => items[i].r)
 
 // samples[series][cell] = list of [r, g, b]

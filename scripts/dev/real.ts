@@ -12,10 +12,11 @@ import type { Item } from '../../src/lib/catalog.ts'
 import { makeIndex } from '../../src/lib/match/matcher.ts'
 import { scanImage } from '../../src/lib/match/scan-image.ts'
 import { W } from '../../src/lib/match/grid.ts'
+import { INDEX_VERSION } from '../../src/lib/match/index-version.ts'
 
 const ROOT = join(import.meta.dirname, '../..')
-const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-const ix = makeIndex(new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0)), (i) => items[i].r)
+const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, `public/index/${INDEX_VERSION}/meta.json`), 'utf8'))
+const ix = makeIndex(new Uint8Array((await readFile(join(ROOT, `public/index/${INDEX_VERSION}/fp.bin`))).buffer.slice(0)), (i) => items[i].r)
 await mkdir(join(ROOT, '.cache/real'), { recursive: true })
 const filter = new RegExp(process.argv[2] ?? '.')
 const owned = new Map<string, Set<string>>()

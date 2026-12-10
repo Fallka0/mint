@@ -52,13 +52,13 @@ jobs:
       - name: Commit index
         id: commit
         run: |
-          if git diff --quiet -- public/index src/lib/match/index-version.ts; then
+          if [ -z "$(git status --porcelain -- public/index src/lib/match/index-version.ts)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Index unchanged."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/index src/lib/match/index-version.ts
+            git add -A public/index src/lib/match/index-version.ts
             git commit -m "chore: refresh catalog $(date -u +%F)"
             git push
             echo "changed=true" >> "$GITHUB_OUTPUT"

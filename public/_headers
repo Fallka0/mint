@@ -1,4 +1,4 @@
 /index/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=31536000, immutable
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable

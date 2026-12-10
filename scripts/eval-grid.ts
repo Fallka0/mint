@@ -11,6 +11,7 @@ import type { Rect } from '../src/lib/match/fingerprint.ts'
 import { makeIndex, matchTile } from '../src/lib/match/matcher.ts'
 import { detectTiles } from '../src/lib/match/grid.ts'
 import { renderTile, rand, between } from './lib/synth.ts'
+import { INDEX_VERSION } from '../src/lib/match/index-version.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 
@@ -23,8 +24,8 @@ const LAYOUTS: Layout[] = [
 
 async function main() {
   const N = Number(process.argv[2] ?? 12)
-  const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, 'public/index/meta.json'), 'utf8'))
-  const ix = makeIndex(new Uint8Array((await readFile(join(ROOT, 'public/index/fp.bin'))).buffer.slice(0)))
+  const { items }: { items: Item[] } = JSON.parse(await readFile(join(ROOT, `public/index/${INDEX_VERSION}/meta.json`), 'utf8'))
+  const ix = makeIndex(new Uint8Array((await readFile(join(ROOT, `public/index/${INDEX_VERSION}/fp.bin`))).buffer.slice(0)))
   const outfits = items.map((it, i) => [it, i] as const).filter(([it]) => it.t === 'outfit')
   await mkdir(join(ROOT, '.cache/synth'), { recursive: true })
 
