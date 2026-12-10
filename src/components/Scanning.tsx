@@ -4,12 +4,8 @@ import type { ScanProgress } from '@/lib/scan'
 
 export function Scanning({ progress }: { progress: ScanProgress | null }) {
   const p = progress
-  const pct = p ? p.done / p.total : 0
-  const status = !p || p.done === 0
-    ? 'Loading the item catalogue…'
-    : p.done < p.total
-      ? `Reading screenshot ${p.done + 1} of ${p.total}`
-      : 'Grading your locker…'
+  const pct = p?.fraction ?? 0
+  const status = p?.status ?? 'Loading the item catalogue…'
   return (
     <main className="screen screen--deep" aria-busy="true">
       <div className="spot" aria-hidden="true" />

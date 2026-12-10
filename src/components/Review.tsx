@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { iconUrl, type ItemType } from '@/lib/catalog'
 import type { ScanOutcome } from '@/lib/scan'
 import { itemValue } from '@/lib/value'
+import { isVideo } from '@/lib/video'
 
 type Props = { out: ScanOutcome; onMore: (files: File[]) => void; onReveal: () => void; onRestart: () => void }
 
@@ -38,7 +39,7 @@ export function Review({ out, onMore, onReveal, onRestart }: Props) {
         <button type="button" className="wordmark" onClick={onRestart} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }} aria-label="Mint, start over">
           mint<span>.</span>
         </button>
-        <span style={{ fontSize: 13, color: 'var(--t2)' }}>{out.screenshots} screenshot{out.screenshots === 1 ? '' : 's'}</span>
+        <span style={{ fontSize: 13, color: 'var(--t2)' }}>{sources(out)}</span>
       </nav>
 
       <div className="m-rise" style={{ marginTop: 18, animationDelay: '80ms' }}>
@@ -81,14 +82,14 @@ export function Review({ out, onMore, onReveal, onRestart }: Props) {
         <input
           ref={input}
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
           className="sr-only"
-          onChange={(e) => { const f = [...(e.target.files ?? [])].filter((x) => x.type.startsWith('image/')); e.target.value = ''; if (f.length) onMore(f) }}
+          onChange={(e) => { const f = [...(e.target.files ?? [])].filter((x) => x.type.startsWith('image/') || isVideo(x)); e.target.value = ''; if (f.length) onMore(f) }}
         />
         <button type="button" className="btn" onClick={onReveal}>Reveal my grade</button>
         <button type="button" className="btn-ghost" style={{ width: '100%', marginTop: 10, minHeight: 52 }} onClick={() => input.current?.click()}>
-          Add more screenshots
+          Add screenshots or a recording
         </button>
         {out.unsure > 0 && (
           <p className="fine">{fmt(out.unsure)} tile{out.unsure === 1 ? ' was' : 's were'} too unclear to identify and won&apos;t count.</p>
@@ -100,4 +101,11 @@ export function Review({ out, onMore, onReveal, onRestart }: Props) {
 
 function listOf(words: string[]): string {
   return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+function sources(out: ScanOutcome): string {
+  const parts = []
+  if (out.screenshots) parts.push(`${out.screenshots} screenshot${out.screenshots === 1 ? '' : 's'}`)
+  if (out.recordings) parts.push(`${out.recordings} recording${out.recordings === 1 ? '' : 's'}`)
+  return parts.join(' · ')
 }

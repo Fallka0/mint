@@ -11,7 +11,12 @@ import { DIM } from './fingerprint.ts'
 import { STALE } from './errors.ts'
 
 export type ScanRequest = { type: 'scan'; id: number; bitmap: ImageBitmap }
-export type ScanResult = { type: 'result'; id: number; tiles: number; itemType: ItemType | null; matches: TileMatch[]; items: Item[]; ms: Record<string, number> }
+export type ScanResult = {
+  type: 'result'; id: number; tiles: number; itemType: ItemType | null; matches: TileMatch[]; items: Item[]
+  /** best guess (item id) for each tile that wasn't identified for sure */
+  unsure: string[]
+  ms: Record<string, number>
+}
 export type ScanError = { type: 'error'; id: number; message: string }
 export type { TileMatch }
 
@@ -65,7 +70,7 @@ self.onmessage = async (e: MessageEvent<ScanRequest | { type: 'warm' }>) => {
     lap('decode')
     const scan = scanImage(ix, items, img, ms, small)
     lap('scan')
-    self.postMessage({ type: 'result', id, tiles: scan.tiles.length, itemType: scan.itemType, matches: scan.matches, items: scan.items, ms } satisfies ScanResult)
+    self.postMessage({ type: 'result', id, tiles: scan.tiles.length, itemType: scan.itemType, matches: scan.matches, items: scan.items, unsure: scan.matches.filter((m) => !m.sure).map((m) => items[m.index].i), ms } satisfies ScanResult)
   } catch (err) {
     self.postMessage({ type: 'error', id, message: err instanceof Error ? err.message : String(err) } satisfies ScanError)
   }

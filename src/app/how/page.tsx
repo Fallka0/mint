@@ -4,7 +4,7 @@ import Link from 'next/link'
 export const metadata: Metadata = { title: 'How Mint works' }
 
 const steps: [string, string][] = [
-  ['Screenshot your locker', 'Open each locker tab (outfits, back blings, pickaxes, gliders, kicks, emotes) and screenshot it. Scroll and take more until you have everything. Overlap is fine: duplicates are removed.'],
+  ['Screenshot or record your locker', 'Open each locker tab (outfits, back blings, pickaxes, gliders, kicks, emotes) and screenshot it, scrolling and taking more until you have everything. Or start a screen recording and scroll slowly through every tab, pausing briefly as you go. Overlap is fine: duplicates are removed.'],
   ['We find every item', 'Your phone finds the item tiles in each screenshot and compares them with all 15,000 Fortnite cosmetics. This runs entirely on your device. Your screenshots are never uploaded.'],
   ['We grade the collection', 'Accounts sell mainly on how many outfits they have, so that sets the base. On top come the items buyers pay extra for: Black Knight, IKONIK, Galaxy, Renegade Raider and other early battle pass, promo and rarely sold items. Pickaxes, gliders and the rest add a little each.'],
   ['We price it', 'The likely sale price is fitted to what similar accounts sell for on resale marketplaces, before their fees (Eldorado keeps 20% of a Fortnite sale). Spent in the shop adds up standard item shop prices plus one battle pass per season you own items from; it barely affects the sale price. It is an estimate, not an offer, and Epic does not allow selling accounts.'],

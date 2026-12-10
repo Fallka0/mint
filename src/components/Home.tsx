@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import type { Item } from '@/lib/catalog'
 import { Slab } from './Slab'
+import { isVideo } from '@/lib/video'
 
 // The hero item. Hard-coded so the home screen doesn't need the item index.
 const HERO: Item = { i: 'cid_028_athena_commando_f', n: 'Renegade Raider', t: 'outfit', r: 'rare', cs: [1, 1], s: 'shop', sd: 84, sf: 0, sl: 0 }
@@ -15,7 +16,7 @@ export function Home({ onFiles, onDemo, onPick, error }: Props) {
   const [drag, setDrag] = useState(false)
 
   const take = (list: FileList | null) => {
-    const files = [...(list ?? [])].filter((f) => f.type.startsWith('image/'))
+    const files = [...(list ?? [])].filter((f) => f.type.startsWith('image/') || isVideo(f))
     if (files.length) onFiles(files)
   }
 
@@ -41,7 +42,7 @@ export function Home({ onFiles, onDemo, onPick, error }: Props) {
         What&apos;s your locker <em>worth?</em>
       </h1>
       <p className="m-rise" style={{ position: 'relative', margin: '14px auto 0', maxWidth: 300, fontSize: 15, lineHeight: 1.5, color: 'var(--t2)', textAlign: 'center', animationDelay: '440ms' }}>
-        Screenshot each tab of your locker. We find every item, grade the collection and price it.
+        Screenshot or screen-record each tab of your locker. We find every item, grade the collection and price it.
       </p>
 
       <div className="m-rise" style={{ position: 'relative', marginTop: 'auto', paddingTop: 28, animationDelay: '560ms' }}>
@@ -50,7 +51,7 @@ export function Home({ onFiles, onDemo, onPick, error }: Props) {
           ref={input}
           id="shots"
           type="file"
-          accept="image/*"
+          accept="image/*,video/*"
           multiple
           className="sr-only"
           onChange={(e) => take(e.target.files)}
@@ -61,10 +62,10 @@ export function Home({ onFiles, onDemo, onPick, error }: Props) {
           style={drag ? { outline: '2px solid var(--mint)', outlineOffset: 4 } : undefined}
           onClick={() => { onPick(); input.current?.click() }}
         >
-          {drag ? 'Drop your screenshots' : 'Price my locker'}
+          {drag ? 'Drop your screenshots or recording' : 'Price my locker'}
         </button>
         <p className="fine">
-          No Epic login. Screenshots stay on your phone.{' '}
+          No Epic login. Screenshots and recordings stay on your phone.{' '}
           <button type="button" className="nav-link" style={{ display: 'inline', minHeight: 0, fontSize: 12, textDecoration: 'underline', color: 'var(--t2)' }} onClick={onDemo}>
             See an example
           </button>

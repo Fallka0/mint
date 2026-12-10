@@ -1,14 +1,18 @@
-// Main-thread side of scanning: hands screenshots to a few workers in parallel and collects
-// the items found, de-duplicated across screenshots (scrolling overlaps).
+// Main-thread side of scanning: turns screenshots and screen recordings into frames, hands them
+// to a few workers in parallel and collects the items found, de-duplicated across frames
+// (scrolling overlaps).
 
 import type { Item } from './catalog.ts'
 import type { ScanResult, ScanError } from './match/scan.worker.ts'
+import { isVideo, videoFrames } from './video.ts'
 
-export type ScanProgress = { done: number; total: number; tiles: number; found: number; unsure: number }
+export type ScanProgress = { fraction: number; status: string; found: number }
 export type ScanOutcome = {
-  items: Item[]; tiles: number; unsure: number; screenshots: number; empty: number
+  items: Item[]; tiles: number; unsure: number; screenshots: number; recordings?: number
   /** the files already read, so adding the same screenshot again is skipped */
   seen?: string[]
+  /** best guesses for tiles not identified for sure, to count each unclear item once */
+  unsureIds?: string[]
 }
 
 const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`
@@ -46,27 +50,74 @@ function scanOn(w: Worker, id: number, bitmap: ImageBitmap): Promise<ScanResult>
   })
 }
 
-/** Scans `files`. With `prior`, adds to an earlier outcome (more screenshots of the same locker). */
+/** Scans `files` (screenshots and screen recordings). With `prior`, adds to an earlier outcome
+ * (more screenshots of the same locker). */
 export async function scanScreenshots(all: File[], onProgress: (p: ScanProgress) => void, prior?: ScanOutcome): Promise<ScanOutcome> {
   const seen = new Set(prior?.seen)
   const files = all.filter((f) => !seen.has(fileKey(f)))
   for (const f of files) seen.add(fileKey(f))
   const owned = new Map<string, Item>(prior?.items.map((it) => [it.i, it]))
-  let tiles = prior?.tiles ?? 0, unsure = prior?.unsure ?? 0, empty = prior?.empty ?? 0, done = 0, next = 0
+  const unsureIds = new Set(prior?.unsureIds)
+  let tiles = prior?.tiles ?? 0, id = 0
+
+  // per file: how far through it we are (0..1)
+  const share = files.map(() => 0)
+  const recordings = files.filter(isVideo).length
+  const videoDone = files.map(() => ({ read: 0, made: 0, pos: 0 }))
+  let current = 0
+  const report = () => {
+    const f = files[current]
+    const status = !f ? 'Grading your locker…'
+      : isVideo(f) ? `Watching your recording${recordings > 1 ? ` (${files.slice(0, current + 1).filter(isVideo).length} of ${recordings})` : ''}`
+      : `Reading screenshot ${files.slice(0, current + 1).filter((x) => !isVideo(x)).length} of ${files.length - recordings}`
+    const fraction = files.length ? share.reduce((s, x) => s + x, 0) / files.length : 1
+    onProgress({ fraction, status, found: owned.size })
+  }
+
+  // frames, one at a time, in file order; the workers pull from this together
+  async function* frames(): AsyncGenerator<{ bitmap: ImageBitmap; file: number }> {
+    for (let n = 0; n < files.length; n++) {
+      current = n
+      report()
+      if (isVideo(files[n])) {
+        const v = videoDone[n]
+        for await (const bitmap of videoFrames(files[n], (p) => { v.pos = p; share[n] = p * (v.made ? v.read / v.made : 0); report() })) {
+          v.made++
+          yield { bitmap, file: n }
+        }
+      } else {
+        yield { bitmap: await createImageBitmap(files[n]), file: n }
+      }
+    }
+    current = files.length
+  }
+  const source = frames()
+
   const run = async (w: Worker) => {
-    while (next < files.length) {
-      const n = next++
-      const res = await scanOn(w, n, await createImageBitmap(files[n]))
-      if (location.hostname === '127.0.0.1') console.debug('[mint] scan', n, res.tiles, 'tiles', res.itemType, res.ms)
+    for (let next = await source.next(); !next.done; next = await source.next()) {
+      const { bitmap, file } = next.value
+      const res = await scanOn(w, id++, bitmap)
+      if (location.hostname === '127.0.0.1') console.debug('[mint] scan', file, res.tiles, 'tiles', res.itemType, res.ms)
       tiles += res.tiles
-      if (res.tiles === 0) empty++
-      unsure += res.matches.filter((m) => !m.sure).length
       for (const it of res.items) owned.set(it.i, it)
-      onProgress({ done: ++done, total: files.length, tiles, found: owned.size, unsure })
+      for (const u of res.unsure) unsureIds.add(u)
+      if (isVideo(files[file])) { const v = videoDone[file]; v.read++; share[file] = v.pos * (v.read / v.made) }
+      else share[file] = 1
+      report()
     }
   }
   await Promise.all(getPool().map(run))
-  return { items: [...owned.values()], tiles, unsure, screenshots: (prior?.screenshots ?? 0) + files.length, empty, seen: [...seen] }
+  // an unclear tile whose item was found for sure elsewhere isn't missing anything
+  for (const u of unsureIds) if (owned.has(u)) unsureIds.delete(u)
+  return {
+    items: [...owned.values()],
+    tiles,
+    unsure: unsureIds.size,
+    screenshots: (prior?.screenshots ?? 0) + files.length - recordings,
+    recordings: (prior?.recordings ?? 0) + recordings,
+    seen: [...seen],
+    unsureIds: [...unsureIds],
+  }
 }
 
 const KEY = 'mint-result'
