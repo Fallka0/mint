@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mint",
+  // not a secret; lets CI deploy with just an API token
+  "account_id": "7d3154ce05b4acf046b1aca1bba20f07",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "routes": [{ "pattern": "mint.planary.ch", "custom_domain": true }],
