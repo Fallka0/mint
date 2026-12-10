@@ -46,3 +46,6 @@ next-env.d.ts
 /.wrangler
 /.impeccable
 /samples
+
+# local Worker secrets
+.dev.vars*

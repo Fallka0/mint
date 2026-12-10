@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Item } from '@/lib/catalog'
 import { INDEX_VERSION } from '@/lib/match/index-version'
 import { STALE } from '@/lib/match/errors'
+import { epicSignIn, takePending } from '@/lib/epic'
 import { appraise, type Appraisal } from '@/lib/value'
 import { scanScreenshots, warmUp, type ScanOutcome, type ScanProgress } from '@/lib/scan'
 import { Home } from '@/components/Home'
@@ -16,7 +17,7 @@ type View =
   | { k: 'home'; error?: string }
   | { k: 'scanning'; progress: ScanProgress | null }
   | { k: 'review'; out: ScanOutcome }
-  | { k: 'reveal' | 'result'; a: Appraisal; unsure: number; demo: boolean }
+  | { k: 'reveal' | 'result'; a: Appraisal; items: Item[]; unsure: number; demo: boolean }
 
 const DEMO_OG = ['Renegade Raider', 'Black Knight', 'Aerial Assault Trooper', 'Sparkle Specialist', 'Galaxy', 'IKONIK', 'Raven', 'Skull Trooper', 'Ghoul Trooper', 'Blue Squire']
 
@@ -34,6 +35,16 @@ async function demoLocker(): Promise<Item[]> {
 
 export default function Page() {
   const [view, setView] = useState<View>({ k: 'home' })
+
+  // back from Epic's sign-in page: show the result again (it was kept in sessionStorage)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (!params.has('epic')) return
+    history.replaceState(null, '', '/')
+    const p = takePending()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring state from before a full-page redirect
+    if (p) setView({ k: 'result', a: appraise(p.items), items: p.items, unsure: p.unsure, demo: p.demo })
+  }, [])
 
   const run = async (files: File[], prior?: ScanOutcome) => {
     setView({ k: 'scanning', progress: null })
@@ -64,7 +75,8 @@ export default function Page() {
 
   const demo = async () => {
     setView({ k: 'scanning', progress: null })
-    setView({ k: 'reveal', a: appraise(await demoLocker()), unsure: 0, demo: true })
+    const items = await demoLocker()
+    setView({ k: 'reveal', a: appraise(items), items, unsure: 0, demo: true })
   }
 
   switch (view.k) {
@@ -77,13 +89,13 @@ export default function Page() {
         <Review
           out={view.out}
           onMore={(files) => run(files, view.out)}
-          onReveal={() => setView({ k: 'reveal', a: appraise(view.out.items), unsure: view.out.unsure, demo: false })}
+          onReveal={() => setView({ k: 'reveal', a: appraise(view.out.items), items: view.out.items, unsure: view.out.unsure, demo: false })}
           onRestart={() => setView({ k: 'home' })}
         />
       )
     case 'reveal':
       return <Reveal a={view.a} onDone={() => { setView({ ...view, k: 'result' }); window.scrollTo(0, 0) }} />
     case 'result':
-      return <Result a={view.a} unsure={view.unsure} demo={view.demo} onRestart={() => setView({ k: 'home' })} />
+      return <Result a={view.a} unsure={view.unsure} demo={view.demo} onRestart={() => setView({ k: 'home' })} onSignIn={() => epicSignIn({ items: view.items, unsure: view.unsure, demo: view.demo })} />
   }
 }

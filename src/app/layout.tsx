@@ -7,9 +7,9 @@ const text = Host_Grotesk({ subsets: ['latin'], variable: '--font-text', display
 
 export const metadata: Metadata = {
   title: 'Mint · What is your locker worth?',
-  description: 'Screenshot your Fortnite locker. Mint finds every item, grades the collection and prices it. No login, and your screenshots never leave your phone.',
+  description: 'Screenshot your Fortnite locker. Mint finds every item, grades the collection and prices it. No login needed, and your screenshots never leave your phone.',
   metadataBase: new URL('https://mint.planary.ch'),
-  openGraph: { title: 'Mint · What is your locker worth?', description: 'Grade and price your locker from screenshots. No login.', url: '/' },
+  openGraph: { title: 'Mint · What is your locker worth?', description: 'Grade and price your locker from screenshots. No login needed.', url: '/' },
 }
 
 export const viewport: Viewport = { themeColor: '#08080a', width: 'device-width', initialScale: 1, viewportFit: 'cover' }

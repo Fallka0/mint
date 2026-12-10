@@ -4,12 +4,15 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { TIERS, type Appraisal } from '@/lib/value'
 import { Slab } from './Slab'
+import { epicSignOut, useEpic } from '@/lib/epic'
 
-type Props = { a: Appraisal; unsure: number; demo: boolean; onRestart: () => void }
+type Props = { a: Appraisal; unsure: number; demo: boolean; onRestart: () => void; onSignIn: () => void }
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-export function Result({ a, unsure, demo, onRestart }: Props) {
+export function Result({ a, unsure, demo, onRestart, onSignIn }: Props) {
+  const [epic, setEpic] = useEpic()
+  const name = demo ? null : epic?.name ?? null
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
   const [shared, setShared] = useState('')
@@ -22,7 +25,8 @@ export function Result({ a, unsure, demo, onRestart }: Props) {
   }
 
   const share = async () => {
-    const text = `My Fortnite locker grades ${a.grade.toFixed(1)} (${a.label}) on Mint, est. €${fmt(a.eurLow)}–${fmt(a.eurHigh)}. What's yours worth?`
+    const who = name ? `${name}'s Fortnite locker` : 'My Fortnite locker'
+    const text = `${who} grades ${a.grade.toFixed(1)} (${a.label}) on Mint, est. €${fmt(a.eurLow)}–${fmt(a.eurHigh)}. What's yours worth?`
     const url = 'https://mint.planary.ch'
     try {
       if (navigator.share) { await navigator.share({ title: 'Mint', text, url }); return }
@@ -66,7 +70,7 @@ export function Result({ a, unsure, demo, onRestart }: Props) {
       </nav>
 
       <div className="m-rise" style={{ padding: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 2, animationDelay: '80ms' }}>
-        <span style={{ fontSize: 13, color: 'var(--t2)' }}>{demo ? 'Example locker' : 'Your locker'} · {fmt(a.items)} items</span>
+        <span style={{ fontSize: 13, color: 'var(--t2)' }}>{demo ? 'Example locker' : name ? `${name}'s locker` : 'Your locker'} · {fmt(a.items)} items</span>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <span className="h-display" style={{ fontSize: 68, lineHeight: 1, letterSpacing: '-0.04em' }}>{a.grade.toFixed(1)}</span>
           <span className="h-display" style={{ fontStyle: 'italic', fontSize: 26, color: 'var(--mint)' }}>{a.label}</span>
@@ -132,6 +136,19 @@ export function Result({ a, unsure, demo, onRestart }: Props) {
 
       <div className="m-rise" style={{ marginTop: 'auto', paddingTop: 32, padding: '32px 24px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', animationDelay: '1200ms' }}>
         <button type="button" className="btn" onClick={share}>{shared || 'Share your grade'}</button>
+        {!demo && epic?.enabled && (
+          name ? (
+            <p className="fine" style={{ marginTop: 12 }}>
+              Signed in as {name} ·{' '}
+              <button type="button" className="link-btn" onClick={async () => { await epicSignOut(); setEpic({ enabled: true, name: null }) }}>Sign out</button>
+            </p>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost epic-btn" onClick={onSignIn}>Sign in with Epic Games</button>
+              <p className="fine" style={{ marginTop: 8 }}>Optional. Puts your Epic name on your grade. Mint only gets your display name, never your locker or login.</p>
+            </>
+          )
+        )}
         <button type="button" className="nav-link" style={{ marginTop: 6 }} onClick={onRestart}>
           {demo ? 'Price my own locker' : 'Start over'}
         </button>

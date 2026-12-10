@@ -65,12 +65,12 @@ export function Home({ onFiles, onDemo, onPick, error }: Props) {
           {drag ? 'Drop your screenshots or recording' : 'Price my locker'}
         </button>
         <p className="fine">
-          No Epic login. Screenshots and recordings stay on your phone.{' '}
+          No login needed. Screenshots and recordings stay on your phone.{' '}
           <button type="button" className="nav-link" style={{ display: 'inline', minHeight: 0, fontSize: 12, textDecoration: 'underline', color: 'var(--t2)' }} onClick={onDemo}>
             See an example
           </button>
         </p>
-        <p className="fine" style={{ marginTop: 4 }}>Not affiliated with Epic Games.</p>
+        <p className="fine" style={{ marginTop: 4 }}>Not affiliated with Epic Games. <Link href="/privacy" style={{ color: 'var(--t3)' }}>Privacy</Link></p>
       </div>
     </main>
   )

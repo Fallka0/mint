@@ -155,3 +155,5 @@ img { display: block; }
 .review-list li { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
 .review-list li span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
 .review-list li[data-missing] span { color: var(--t3); font-weight: 400; }
+.epic-btn { width: 100%; min-height: 52px; margin-top: 10px; }
+.link-btn { display: inline; padding: 0; border: 0; background: none; color: var(--t2); font: inherit; text-decoration: underline; cursor: pointer; }

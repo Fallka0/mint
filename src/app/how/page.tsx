@@ -32,7 +32,7 @@ export default function How() {
       </ol>
       <div style={{ marginTop: 'auto', paddingTop: 24 }}>
         <Link className="btn" href="/">Price my locker</Link>
-        <p className="fine">Item data and images from fortnite-api.com. Mint is a fan project, not affiliated with or endorsed by Epic Games. Fortnite is a trademark of Epic Games, Inc.</p>
+        <p className="fine">Item data and images from fortnite-api.com. Mint is a fan project, not affiliated with or endorsed by Epic Games. Fortnite is a trademark of Epic Games, Inc. <Link href="/privacy" style={{ color: 'var(--t3)' }}>Privacy</Link></p>
       </div>
     </main>
   )
