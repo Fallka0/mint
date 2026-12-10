@@ -1,0 +1,68 @@
+'use client'
+
+import { useState } from 'react'
+import type { Item } from '@/lib/catalog'
+import { appraise, type Appraisal } from '@/lib/value'
+import { scanScreenshots, warmUp, type ScanProgress } from '@/lib/scan'
+import { Home } from '@/components/Home'
+import { Scanning } from '@/components/Scanning'
+import { Reveal } from '@/components/Reveal'
+import { Result } from '@/components/Result'
+
+type View =
+  | { k: 'home'; error?: string }
+  | { k: 'scanning'; progress: ScanProgress | null }
+  | { k: 'reveal' | 'result'; a: Appraisal; unsure: number; demo: boolean }
+
+const DEMO_OG = ['Renegade Raider', 'Black Knight', 'Aerial Assault Trooper', 'Sparkle Specialist', 'Galaxy', 'IKONIK', 'Raven', 'Skull Trooper', 'Ghoul Trooper', 'Blue Squire']
+
+/** An example locker: some well-known OG outfits plus a few hundred ordinary items. */
+async function demoLocker(): Promise<Item[]> {
+  const { items }: { items: Item[] } = await fetch('/index/meta.json').then((r) => r.json())
+  const picked = DEMO_OG.map((n) => items.find((x) => x.n === n && x.t === 'outfit')).filter((x): x is Item => !!x)
+  let seed = 11
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+  const pool = items.filter((x) => x.s === 'shop' || x.s === 'battlepass')
+  const owned = new Map(picked.map((x) => [x.i, x]))
+  while (owned.size < 420) { const x = pool[Math.floor(rnd() * pool.length)]; owned.set(x.i, x) }
+  return [...owned.values()]
+}
+
+export default function Page() {
+  const [view, setView] = useState<View>({ k: 'home' })
+
+  const run = async (files: File[]) => {
+    setView({ k: 'scanning', progress: null })
+    try {
+      const out = await scanScreenshots(files, (progress) => setView({ k: 'scanning', progress }))
+      if (out.items.length === 0) {
+        setView({
+          k: 'home',
+          error: out.tiles === 0
+            ? "We couldn't find a locker grid in those screenshots. Open a locker tab so the item tiles fill the screen, then screenshot it."
+            : "We found item tiles but couldn't identify any of them. Try sharper, uncropped screenshots.",
+        })
+        return
+      }
+      setView({ k: 'reveal', a: appraise(out.items), unsure: out.unsure, demo: false })
+    } catch {
+      setView({ k: 'home', error: 'Something went wrong reading those screenshots. Please try again.' })
+    }
+  }
+
+  const demo = async () => {
+    setView({ k: 'scanning', progress: null })
+    setView({ k: 'reveal', a: appraise(await demoLocker()), unsure: 0, demo: true })
+  }
+
+  switch (view.k) {
+    case 'home':
+      return <Home onFiles={run} onDemo={demo} onPick={warmUp} error={view.error} />
+    case 'scanning':
+      return <Scanning progress={view.progress} />
+    case 'reveal':
+      return <Reveal a={view.a} onDone={() => { setView({ ...view, k: 'result' }); window.scrollTo(0, 0) }} />
+    case 'result':
+      return <Result a={view.a} unsure={view.unsure} demo={view.demo} onRestart={() => setView({ k: 'home' })} />
+  }
+}

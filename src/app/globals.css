@@ -1,0 +1,146 @@
+/* Mint — collector's appraisal. Dark by default; the result page also has a light theme.
+   Display: Bodoni Moda. Text: Host Grotesk. One accent: mint. Rarity colour only on slab labels. */
+
+:root {
+  --bg: #08080a;
+  --bg-deep: #060607;
+  --ink: #f2f0eb;
+  --t2: #a8a6a0;
+  --t3: #8c8a84;
+  --rule: rgba(242, 240, 235, 0.12);
+  --track: rgba(242, 240, 235, 0.14);
+  --mint: #6fe3b4;
+  --btn: #f2f0eb;
+  --btn-fg: #08080a;
+  --case-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.06));
+  --case-line: rgba(255, 255, 255, 0.17);
+  --case-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 30px 40px -24px rgba(0, 0, 0, 0.9);
+  --studio: radial-gradient(70% 14% at 50% 96%, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)), linear-gradient(180deg, #26272c 0%, #17181b 62%, #101113 100%);
+  --label: #f2f0ea;
+  --label-ink: #111111;
+  --label-t2: #4a4944;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --display: var(--font-display), 'Bodoni Moda', serif;
+  --text: var(--font-text), 'Host Grotesk', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+[data-theme='light'] .themed {
+  --bg: #f3f1ec;
+  --ink: #0e0e10;
+  --t2: #57554f;
+  --t3: #6a6862;
+  --rule: rgba(14, 14, 16, 0.12);
+  --track: rgba(14, 14, 16, 0.12);
+  --mint: #1d8a61;
+  --btn: #0e0e10;
+  --btn-fg: #f3f1ec;
+  --case-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.6) 45%, rgba(255, 255, 255, 0.85));
+  --case-line: rgba(14, 14, 16, 0.13);
+  --case-shadow: inset 0 1px 0 #fff, 0 28px 36px -24px rgba(14, 14, 16, 0.45);
+  --studio: radial-gradient(70% 14% at 50% 96%, rgba(60, 50, 40, 0.3), rgba(60, 50, 40, 0)), linear-gradient(180deg, #f1efea 0%, #e4e1da 70%, #d9d5cd 100%);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg-deep); }
+body { font-family: var(--text); color: var(--ink); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+img { display: block; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 6px; }
+
+/* ── layout ─────────────────────────────────────────── */
+.screen {
+  position: relative;
+  min-height: 100svh;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px calc(24px + env(safe-area-inset-bottom));
+  transition: background-color 0.3s, color 0.3s;
+}
+.screen--deep { background: var(--bg-deep); }
+.spot {
+  position: absolute; left: -60px; right: -60px; top: -120px; height: 620px; pointer-events: none;
+  background: radial-gradient(50% 60% at 50% 30%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0) 75%);
+}
+.nav { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.wordmark { font-family: var(--display); font-weight: 500; font-size: 27px; letter-spacing: -0.02em; text-decoration: none; }
+.wordmark span { color: var(--mint); }
+.nav-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; color: var(--t2); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0; }
+.icon-btn { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px;
+  border: 0; border-radius: 14px; background: var(--btn); color: var(--btn-fg);
+  font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer;
+  transition: transform 0.2s var(--ease), opacity 0.2s;
+}
+.btn:active { transform: scale(0.985); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
+  border: 1px solid rgba(242, 240, 235, 0.28); border-radius: 12px; background: transparent; color: var(--ink);
+  font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.fine { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--t3); text-align: center; }
+
+.h-display { font-family: var(--display); font-weight: 400; letter-spacing: -0.025em; margin: 0; }
+.h-display em { font-style: italic; }
+
+/* ── slab ───────────────────────────────────────────── */
+.slab { position: relative; padding: 6px; border-radius: 14px; background: var(--case-bg); border: 1px solid var(--case-line); box-shadow: var(--case-shadow); }
+.slab-label {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px;
+  border-radius: 7px; background: var(--label); color: var(--label-ink);
+  box-shadow: inset 0 0 0 2px var(--label), inset 0 0 0 3px var(--rarity, #888);
+}
+.slab-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 6.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.2; }
+.slab-meta b { font-size: 9.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slab-meta i { font-style: normal; color: var(--label-t2); }
+.slab-tag { font-family: var(--display); font-weight: 600; font-size: 16px; line-height: 1; }
+.slab-window { position: relative; margin-top: 6px; border-radius: 8px; overflow: hidden; background: var(--studio); }
+.slab-window img { position: absolute; left: -28%; bottom: -10%; width: 156%; height: auto; }
+.slab--lg { padding: 7px; border-radius: 16px; }
+.slab--lg .slab-label { padding: 8px 10px 7px; }
+.slab--lg .slab-meta { font-size: 7.5px; gap: 2px; }
+.slab--lg .slab-meta b { font-size: 11px; }
+.slab--lg .slab-tag { font-size: 22px; }
+.slab-sheen {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0) 58%);
+  background-size: 260% 100%;
+}
+
+/* ── motion (calm, never bouncy) ────────────────────── */
+@keyframes m-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes m-swap { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes m-ring { from { opacity: 0.55; transform: translate(-50%, -50%) scale(0.55); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.35); } }
+@keyframes m-up { from { opacity: 0; transform: translateY(140px); } to { opacity: 1; transform: none; } }
+@keyframes m-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes m-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.9); opacity: 0.65; } }
+@keyframes m-sheen { 0%, 64% { background-position: 170% 0; } 100% { background-position: -70% 0; } }
+@keyframes m-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-slide { from { left: 0; opacity: 0; } }
+@keyframes m-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.m-rise { animation: m-rise 1.1s var(--ease) both; }
+.m-swap { animation: m-swap 0.9s var(--ease) both; }
+.m-ring { animation: m-ring 1.6s var(--ease) both; }
+.m-up { animation: m-up 1.5s var(--ease) both; }
+.m-float { animation: m-float 7s ease-in-out 1.4s infinite; }
+.m-shadow { animation: m-shadow 7s ease-in-out 1.4s infinite; }
+.m-sheen { animation: m-sheen 9s cubic-bezier(0.45, 0, 0.55, 1) 2.2s infinite; }
+.m-fill { transform-origin: left center; animation: m-fill 1s var(--ease) 0.7s both; }
+.m-slide { animation: m-slide 1.4s var(--ease) 0.9s both; }
+@media (prefers-reduced-motion: reduce) {
+  .m-rise, .m-swap, .m-ring, .m-up, .m-float, .m-shadow, .m-sheen, .m-fill, .m-slide { animation: none !important; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rail { scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }

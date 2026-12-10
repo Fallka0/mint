@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mint",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "mint.planary.ch", "custom_domain": true }],
+  "assets": { "directory": "out", "not_found_handling": "404-page" }
+}
